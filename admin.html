@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin | Edlan Builders and Suppliers</title>
+<title>Admin | Edlan Builders and Suppliers Limited</title>
 <link rel="icon" href="images/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* ==========================================================================
-   EDLAN BUILDERS AND SUPPLIERS — Stylesheet
+   EDLAN BUILDERS AND SUPPLIERS LIMITED — Stylesheet
    Design language: "blueprint & roofline" — drawn from the company logo's
    glazed roof-truss mark. Navy + magenta + construction-green + gold glass
    trim, set against warm blueprint-cream, with a mono "drafting" type used
@@ -1159,6 +1159,10 @@ section { position: relative; }
   display: none;
 }
 
+.auth-links { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:16px 0 0; font-size:0.88rem; }
+.auth-links a { color: var(--navy); font-weight:600; text-decoration: underline; }
+.auth-note { font-size:0.9rem; color: var(--ink-soft); margin: 0 0 16px; }
+.login-error.ok { color:#1d7a3a; }
 .admin-section { margin-bottom: 56px; }
 .admin-section h2 { font-size: 1.3rem; }
 
@@ -1437,19 +1441,61 @@ section { position: relative; }
 <!-- ===================== LOGIN VIEW ===================== -->
 <div id="loginView" class="admin-login-wrap">
   <span class="eyebrow">Admin Access</span>
-  <h2 style="margin-bottom:20px;">Log in</h2>
-  <form id="loginForm">
-    <div class="form-row">
-      <label for="loginEmail">Email</label>
-      <input type="email" id="loginEmail" required>
-    </div>
-    <div class="form-row">
-      <label for="loginPassword">Password</label>
-      <input type="password" id="loginPassword" required>
-    </div>
-    <button type="submit" class="btn btn-primary btn-block">Log In</button>
-    <p class="login-error" id="loginError">Incorrect email or password.</p>
-  </form>
+
+  <!-- Log in -->
+  <div id="panelLogin">
+    <h2 style="margin-bottom:20px;">Log in</h2>
+    <form id="loginForm">
+      <div class="form-row">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" autocomplete="username" required>
+      </div>
+      <div class="form-row">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Log In</button>
+      <p class="login-error" id="loginError">Incorrect email or password.</p>
+    </form>
+    <p class="auth-links">
+      <a href="#" id="linkForgot">Forgot password?</a>
+      <a href="#" id="linkCreate">Create admin account</a>
+    </p>
+  </div>
+
+  <!-- Create account / Forgot password (same 2 steps: email -> code + new password) -->
+  <div id="panelReset" style="display:none;">
+    <h2 style="margin-bottom:8px;" id="resetTitle">Reset password</h2>
+    <p class="auth-note" id="resetNote">Enter your admin email and we will send you a 6-digit code.</p>
+
+    <form id="resetStep1">
+      <div class="form-row">
+        <label for="resetEmail">Email</label>
+        <input type="email" id="resetEmail" autocomplete="username" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="sendCodeBtn">Send code</button>
+    </form>
+
+    <form id="resetStep2" style="display:none;">
+      <div class="form-row">
+        <label for="resetCode">6-digit code</label>
+        <input type="text" id="resetCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" required style="letter-spacing:.3em; font-family:var(--font-mono); font-size:1.2rem; text-align:center;">
+      </div>
+      <div class="form-row">
+        <label for="resetPass">New password (min. 8 characters)</label>
+        <input type="password" id="resetPass" minlength="8" autocomplete="new-password" required>
+      </div>
+      <div class="form-row">
+        <label for="resetPass2">Confirm password</label>
+        <input type="password" id="resetPass2" minlength="8" autocomplete="new-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="savePassBtn">Save password &amp; log in</button>
+      <p class="auth-links"><a href="#" id="linkResend">Send a new code</a></p>
+    </form>
+
+    <p class="login-error" id="resetMsg"></p>
+    <p class="auth-links"><a href="#" id="linkBack">&larr; Back to log in</a></p>
+  </div>
 </div>
 
 <!-- ===================== ADMIN VIEW ===================== -->
@@ -1569,6 +1615,97 @@ section { position: relative; }
     }
   });
 
+  // ---- Auth service (Cloudflare Worker). Replace with your Worker URL — see SETUP.md ----
+  const AUTH_API = "https://edlan-auth.YOUR-SUBDOMAIN.workers.dev";
+
+  const $ = function (id) { return document.getElementById(id); };
+  const panelLogin = $('panelLogin'), panelReset = $('panelReset');
+  const resetMsg = $('resetMsg');
+  let resetMode = 'reset';
+
+  function showMsg(text, ok) {
+    resetMsg.textContent = text;
+    resetMsg.className = 'login-error' + (ok ? ' ok' : '');
+    resetMsg.style.display = text ? 'block' : 'none';
+  }
+  function openReset(mode) {
+    resetMode = mode;
+    $('resetTitle').textContent = mode === 'create' ? 'Create admin account' : 'Reset password';
+    $('resetNote').textContent = mode === 'create'
+      ? 'Enter the admin email. We will send a 6-digit code to confirm it, then you choose your password.'
+      : 'Enter your admin email and we will send you a 6-digit code.';
+    $('resetEmail').value = $('loginEmail').value;
+    $('resetStep1').style.display = 'block';
+    $('resetStep2').style.display = 'none';
+    showMsg('');
+    panelLogin.style.display = 'none';
+    panelReset.style.display = 'block';
+  }
+  $('linkForgot').addEventListener('click', function (e) { e.preventDefault(); openReset('reset'); });
+  $('linkCreate').addEventListener('click', function (e) { e.preventDefault(); openReset('create'); });
+  $('linkBack').addEventListener('click', function (e) {
+    e.preventDefault();
+    panelReset.style.display = 'none';
+    panelLogin.style.display = 'block';
+  });
+
+  function authCall(path, payload) {
+    if (AUTH_API.indexOf('YOUR-SUBDOMAIN') !== -1) {
+      return Promise.reject(new Error('Password service is not set up yet. See SETUP.md.'));
+    }
+    return fetch(AUTH_API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || d.ok === false) throw new Error(d.error || 'Request failed. Please try again.');
+        return d;
+      });
+    });
+  }
+
+  function sendCode() {
+    const btn = $('sendCodeBtn');
+    btn.disabled = true;
+    showMsg('');
+    return authCall('/auth/request', { email: $('resetEmail').value.trim() })
+      .then(function () {
+        $('resetStep1').style.display = 'none';
+        $('resetStep2').style.display = 'block';
+        $('resetNote').textContent = 'If that email is authorised, a code is on its way. Check your inbox (and spam). It expires in 10 minutes.';
+        $('resetCode').focus();
+      })
+      .catch(function (err) { showMsg(err.message); })
+      .then(function () { btn.disabled = false; });
+  }
+  $('resetStep1').addEventListener('submit', function (e) { e.preventDefault(); sendCode(); });
+  $('linkResend').addEventListener('click', function (e) {
+    e.preventDefault();
+    sendCode().then(function () { showMsg('A new code has been requested.', true); });
+  });
+
+  $('resetStep2').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const email = $('resetEmail').value.trim();
+    const pass = $('resetPass').value;
+    if (pass !== $('resetPass2').value) { showMsg('Passwords do not match.'); return; }
+    const btn = $('savePassBtn');
+    btn.disabled = true;
+    showMsg('');
+    authCall('/auth/confirm', { email: email, code: $('resetCode').value.trim(), password: pass })
+      .then(function () {
+        showMsg('Password saved. Logging you in…', true);
+        return auth.signInWithEmailAndPassword(email, pass);
+      })
+      .then(function () {
+        $('resetStep2').reset();
+        panelReset.style.display = 'none';
+        panelLogin.style.display = 'block';
+      })
+      .catch(function (err) { showMsg(err.message); btn.disabled = false; });
+  });
+
   document.getElementById('loginForm').addEventListener('submit', function (e) {
     e.preventDefault();
     const email = document.getElementById('loginEmail').value.trim();
@@ -1576,7 +1713,10 @@ section { position: relative; }
     const errorEl = document.getElementById('loginError');
     errorEl.style.display = 'none';
     auth.signInWithEmailAndPassword(email, password).catch(function (err) {
-      errorEl.textContent = err.message;
+      const bad = ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'];
+      errorEl.textContent = bad.indexOf(err.code) !== -1
+        ? 'Incorrect email or password. Forgot it? Use “Forgot password?” below.'
+        : (err.code === 'auth/too-many-requests' ? 'Too many attempts. Wait a few minutes or reset your password.' : err.message);
       errorEl.style.display = 'block';
     });
   });

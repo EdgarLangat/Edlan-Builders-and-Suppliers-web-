@@ -1,4 +1,4 @@
-# Edlan Builders and Suppliers — Website
+# Edlan Builders and Suppliers Limited — Website
 
 Static site: HTML + CSS + vanilla JS. No build step, no server required —
 works on GitHub Pages, Netlify, or any basic web host.

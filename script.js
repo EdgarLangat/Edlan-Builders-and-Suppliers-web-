@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EDLAN BUILDERS AND SUPPLIERS — Site script
+   EDLAN BUILDERS AND SUPPLIERS LIMITED — Site script
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', function () {
