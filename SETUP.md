@@ -14,24 +14,23 @@ Sender used: `admin@edlanbuildersandsuppliers.co.ke` (any address on the verifie
 2. A `.json` file downloads. Keep it private — never put it on GitHub.
 3. **Authentication → Settings → User actions** → turn **off** "Enable create (sign-up)" so strangers cannot self-register. (The Worker is unaffected.)
 
-## 3. Cloudflare Worker
-1. dash.cloudflare.com → **Workers & Pages → Create → Worker** → name it `edlan-auth` → Deploy.
-2. **Edit code** → delete the sample → paste all of `worker/worker.js` → **Deploy**.
-3. **Storage & Databases → KV → Create namespace** `edlan-auth-kv`.
-4. Worker → **Settings → Bindings → Add → KV namespace** → variable name `AUTH_KV` → pick `edlan-auth-kv`.
-5. Worker → **Settings → Variables and Secrets → Add**:
-   | Name | Type | Value |
-   |---|---|---|
-   | `RESEND_API_KEY` | Secret | the `re_...` key |
-   | `FIREBASE_SERVICE_ACCOUNT` | Secret | open the downloaded .json, copy **everything**, paste |
-   | `ADMIN_EMAILS` | Text | the admin email(s), comma separated |
-   | `FROM_EMAIL` | Text | `EDLAN Builders and Suppliers Limited <admin@edlanbuildersandsuppliers.co.ke>` |
-   | `ALLOWED_ORIGINS` | Text | `https://edlanbuildersandsuppliers.co.ke,https://www.edlanbuildersandsuppliers.co.ke` |
-6. Copy the Worker URL (looks like `https://edlan-auth.<name>.workers.dev`).
+## 3. Cloudflare Worker (deploys itself from GitHub)
+1. dash.cloudflare.com → **Storage & Databases → KV → Create namespace** `edlan-auth-kv` → copy its **ID**.
+2. In GitHub, open `worker/wrangler.toml` → replace `PASTE_KV_NAMESPACE_ID` with that ID → Commit.
+3. **Workers & Pages → Create → Import a repository (Connect to Git)** → authorise GitHub → pick this repo.
+4. Set: Worker name `edlan-auth` · **Root directory `worker`** · Build command (leave empty) · Deploy command `npx wrangler deploy` · Production branch `main`. Save and Deploy.
+5. Worker → **Settings → Variables and Secrets → Add** these three as **Secret**:
+   | Name | Value |
+   |---|---|
+   | `RESEND_API_KEY` | the `re_...` key |
+   | `FIREBASE_SERVICE_ACCOUNT` | open the downloaded .json, copy **everything**, paste |
+   | `ADMIN_EMAILS` | admin email(s), comma separated |
+   (`FROM_EMAIL` and `ALLOWED_ORIGINS` already come from `wrangler.toml`; edit them there if needed.)
+6. Copy the Worker URL (`https://edlan-auth.<name>.workers.dev`, shown on the Worker's page).
+From now on, every GitHub commit that touches `worker/` redeploys the Worker automatically.
 
 ## 4. Connect the website
-1. GitHub → `admin.html` → find `const AUTH_API =` → replace the URL with your Worker URL → Commit.
-2. Upload the new files/folders from this package to the repo (see list below) and commit.
+GitHub → `admin.html` → find `const AUTH_API =` → replace the URL with your Worker URL → Commit.
 
 ## 5. First use
 Open `/admin.html` → **Create admin account** → enter the email in `ADMIN_EMAILS` → code arrives → type code + choose password.
@@ -40,7 +39,7 @@ If an admin already existed in Firebase, use **Forgot password?** instead (same 
 ## Files changed / added
 Changed: `index.html about.html services.html work.html contact.html admin.html README.md`
 Replaced images: `images/logo.png`, `images/logo-trimmed.png`
-Added: `images/logo-festive.png`, `worker/` (worker.js is pasted into Cloudflare; it does not need to be public, but is safe to keep in GitHub because it holds no secrets), `SETUP.md`
+Added: `images/logo-festive.png`, `worker/` (Cloudflare deploys it from the repo; it holds no secrets), `SETUP.md`
 
 ## Festive logo
 Shown in the home hero until 30/12/2026 (Nairobi time); from that day the normal logo shows automatically. No action needed.
