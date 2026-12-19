@@ -1,13 +1,16 @@
-# Optional: only needed if you deploy with the Wrangler CLI. The dashboard method in SETUP.md needs no file.
-name = "edlan-auth"
+name = "edlan-auth"            # must match the Worker name in Cloudflare
 main = "worker.js"
 compatibility_date = "2024-11-01"
 
+# Public, non-secret settings (deployed from GitHub on every push)
 [vars]
-ADMIN_EMAILS = "your-admin-email@example.com"
 FROM_EMAIL = "EDLAN Builders and Suppliers Limited <admin@edlanbuildersandsuppliers.co.ke>"
 ALLOWED_ORIGINS = "https://edlanbuildersandsuppliers.co.ke,https://www.edlanbuildersandsuppliers.co.ke"
 
+# Paste the ID of the KV namespace you create in Cloudflare (SETUP.md step 3)
 [[kv_namespaces]]
 binding = "AUTH_KV"
 id = "PASTE_KV_NAMESPACE_ID"
+
+# Secrets are NOT stored here. Add in Cloudflare dashboard -> Worker -> Settings -> Variables and Secrets:
+#   RESEND_API_KEY, FIREBASE_SERVICE_ACCOUNT, ADMIN_EMAILS
