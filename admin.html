@@ -1161,6 +1161,11 @@ section { position: relative; }
 
 .auth-links { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:16px 0 0; font-size:0.88rem; }
 .auth-links a { color: var(--navy); font-weight:600; text-decoration: underline; }
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 46px; width: 100%; box-sizing: border-box; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: none; border: 0; cursor: pointer; color: var(--navy); border-radius: 8px; padding: 0; }
+.pw-toggle:hover { background: rgba(0,0,0,0.06); }
+.pw-toggle svg { width: 22px; height: 22px; }
 .auth-note { font-size:0.9rem; color: var(--ink-soft); margin: 0 0 16px; }
 .login-error.ok { color:#1d7a3a; }
 .admin-section { margin-bottom: 56px; }
@@ -2170,6 +2175,31 @@ section { position: relative; }
           '<p class="empty-note">Could not load quote requests: ' + err.message + '</p>';
       });
   }
+</script>
+<script>
+/* Show / hide password (eye) on the admin login forms */
+(function () {
+  var eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var eyeOff = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0112 20C5 20 1 12 1 12a18.5 18.5 0 015.06-5.94M9.9 4.24A10.9 10.9 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+  document.querySelectorAll('#loginView input[type="password"]').forEach(function (inp) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pw-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pw-toggle';
+    b.setAttribute('aria-label', 'Show password');
+    b.innerHTML = eye;
+    b.addEventListener('click', function () {
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      b.innerHTML = show ? eyeOff : eye;
+      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    wrap.appendChild(b);
+  });
+})();
 </script>
 </body>
 </html>
