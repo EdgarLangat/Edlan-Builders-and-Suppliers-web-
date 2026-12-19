@@ -10,7 +10,7 @@ ALLOWED_ORIGINS = "https://edlanbuildersandsuppliers.co.ke,https://www.edlanbuil
 # Paste the ID of the KV namespace you create in Cloudflare (SETUP.md step 3)
 [[kv_namespaces]]
 binding = "AUTH_KV"
-id = "PASTE_KV_NAMESPACE_ID"
+id = "4163279efcb440baadd377564765bc3f"
 
 # Secrets are NOT stored here. Add in Cloudflare dashboard -> Worker -> Settings -> Variables and Secrets:
 #   RESEND_API_KEY, FIREBASE_SERVICE_ACCOUNT, ADMIN_EMAILS
